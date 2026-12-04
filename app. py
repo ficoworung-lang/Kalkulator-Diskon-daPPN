@@ -1,0 +1,47 @@
+import streamlit as st
+
+st.set_page_config(page_title="Kalkulator Diskon & PPN", page_icon="🛒")
+
+st.title("🛒 Kalkulator Diskon Belanja dan PPN")
+st.write("Hitung total belanja setelah diskon dan pajak pertambahan nilai (PPN).")
+
+def rupiah(x):
+    return "Rp {:,.0f}".format(x).replace(",", ".")
+
+nama = st.text_input("Nama barang", "Barang A")
+harga = st.number_input("Harga satuan (Rp)", min_value=0.0, step=1000.0, value=100000.0)
+jumlah = st.number_input("Jumlah barang", min_value=1, step=1, value=1)
+diskon = st.slider("Diskon (%)", 0, 100, 10)
+ppn = st.number_input("Tarif PPN (%)", min_value=0.0, max_value=100.0, value=11.0, step=0.5)
+
+if "riwayat" not in st.session_state:
+    st.session_state.riwayat = []
+
+if st.button("Hitung"):
+    subtotal = harga * jumlah
+    nilai_diskon = subtotal * diskon / 100
+    setelah_diskon = subtotal - nilai_diskon
+    nilai_ppn = setelah_diskon * ppn / 100
+    total = setelah_diskon + nilai_ppn
+
+    st.subheader("Hasil Perhitungan")
+    st.write(f"Barang: **{nama}**")
+    st.write(f"Subtotal: {rupiah(subtotal)}")
+    st.write(f"Diskon ({diskon}%): - {rupiah(nilai_diskon)}")
+    st.write(f"Harga setelah diskon: {rupiah(setelah_diskon)}")
+    st.write(f"PPN ({ppn}%): + {rupiah(nilai_ppn)}")
+    st.success(f"Total bayar: {rupiah(total)}")
+
+    st.session_state.riwayat.append(
+        {"Barang": nama, "Jumlah": jumlah, "Subtotal": subtotal,
+         "Diskon": nilai_diskon, "PPN": nilai_ppn, "Total": total}
+    )
+
+if st.session_state.riwayat:
+    st.subheader("Riwayat Perhitungan")
+    st.dataframe(st.session_state.riwayat)
+    st.metric("Total semua belanja",
+              rupiah(sum(r["Total"] for r in st.session_state.riwayat)))
+    if st.button("Hapus riwayat"):
+        st.session_state.riwayat = []
+        st.rerun()
